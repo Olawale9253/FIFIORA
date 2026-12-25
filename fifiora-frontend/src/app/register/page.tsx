@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import {
   User,
   Mail,
@@ -19,8 +19,6 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 export default function RegisterPage() {
   const router = useRouter();
   const queryClient = useQueryClient();
-  const searchParams = useSearchParams();
-  const redirectTo = searchParams.get("redirect") || "/account";
 
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
@@ -36,6 +34,11 @@ export default function RegisterPage() {
     mutationFn: register,
     onSuccess: () => {
       queryClient.clear();
+      // Read the redirect param at callback time (client-only).
+      // This avoids useSearchParams() at render time, which breaks
+      // static prerendering of /register.
+      const params = new URLSearchParams(window.location.search);
+      const redirectTo = params.get("redirect") || "/account";
       router.push(redirectTo);
     },
   });
