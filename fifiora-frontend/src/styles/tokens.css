@@ -1,0 +1,34 @@
+:root {
+  --color-primary: #6d173d;
+  --color-primary-dark: #4a0f29;
+  --color-primary-light: #8b2252;
+  --color-accent: #e8a9bf;
+  --color-accent-bright: #f48fb1;
+  --color-soft-pink: #f9eef2;
+  --color-background: #f9eef2; /* main page blush container */
+  --color-surface: #ffffff;    /* white cards/search/panels */
+  --color-text: #292329;
+  --color-muted: #7a6f77;
+  --color-border: #efe3e8;
+
+  --font-heading: var(--font-playfair), "Playfair Display", serif;
+  --font-body: var(--font-inter), "Inter", sans-serif;
+}
+[data-theme="dark"] {
+  /* Keep brand burgundy sidebar stable */
+  --color-primary: #6d173d;
+  --color-primary-dark: #4a0f29;
+  --color-primary-light: #8b2252;
+
+  /* Accent stays pink so buttons/highlights are readable */
+  --color-accent: #e8a9bf;
+  --color-accent-bright: #f48fb1;
+
+  /* Dark surfaces */
+  --color-soft-pink: #2a1f26;
+  --color-background: #161014;
+  --color-surface: #211820;
+  --color-text: #f9eef2;
+  --color-muted: #b8a8b2;
+  --color-border: #372a33;
+}
