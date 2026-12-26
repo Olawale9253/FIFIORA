@@ -148,7 +148,7 @@ export function Sidebar({ mobileOpen, onCloseMobile }: SidebarProps) {
           <button
             type="button"
             onClick={handleLogout}
-            className="w-full text-left text-sm font-medium text-white/85 transition-colors hover:text-white"
+            className="w-full cursor-pointer text-left text-sm font-medium text-white/85 transition-colors hover:text-white"
           >
             Logout
           </button>

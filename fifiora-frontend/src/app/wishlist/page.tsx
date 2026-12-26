@@ -361,7 +361,7 @@ export default function WishlistPage() {
                         <img
                           src={primaryImage.url}
                           alt={primaryImage.alt || product.name}
-                          className="h-full w-full object-cover"
+                          className="h-full w-full object-contain p-2"
                         />
                       ) : (
                         <div className="flex h-full w-full items-center justify-center text-xs text-muted">
