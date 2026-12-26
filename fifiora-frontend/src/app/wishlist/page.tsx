@@ -28,6 +28,8 @@ import { getCategoryIcon } from "@/lib/category-icons";
 import { ROUTES } from "@/constants/routes";
 import { cn } from "@/lib/utils";
 import type { Product } from "@/types";
+import { fetchCurrentUser } from "@/services/auth.service";
+import { useQuery } from "@tanstack/react-query";
 
 type SortKey = "recent" | "price-asc" | "price-desc" | "rating";
 
@@ -39,6 +41,12 @@ const SORT_OPTIONS: { value: SortKey; label: string }[] = [
 ];
 
 export default function WishlistPage() {
+  const { data: currentUser, isLoading: authLoading } = useQuery({
+    queryKey: ["auth", "me"],
+    queryFn: fetchCurrentUser,
+    retry: false,
+    staleTime: 1000 * 60,
+  });
   const { data: wishlist, isLoading, isError, refetch } = useWishlist();
   const removeWishlist = useRemoveFromWishlist();
   const addCart = useAddCartItem();
@@ -271,16 +279,33 @@ export default function WishlistPage() {
         )}
 
         {/* States */}
-        {isLoading && <LoadingState label="Loading your wishlist..." />}
+        {authLoading || (Boolean(currentUser) && isLoading) ? (
+          <LoadingState label="Loading your wishlist..." />
+        ) : null}
 
-        {isError && (
+        {!authLoading && !currentUser && (
+          <div className="flex flex-col items-center justify-center py-16 text-center">
+            <Heart className="h-10 w-10 text-primary" aria-hidden="true" />
+            <h3 className="mt-3 font-heading text-lg text-primary">
+              Sign in to save your favourites
+            </h3>
+            <p className="mt-1 max-w-sm text-sm text-muted">
+              Log in to add products to your wishlist and access them anytime.
+            </p>
+            <Link href="/login?redirect=/wishlist" className="mt-4">
+              <Button size="sm">Log In</Button>
+            </Link>
+          </div>
+        )}
+
+        {!authLoading && currentUser && isError && (
           <ErrorState
             message="Could not load your wishlist from the server."
             onRetry={() => refetch()}
           />
         )}
 
-        {!isLoading && !isError && items.length === 0 && (
+        {!authLoading && Boolean(currentUser) && !isLoading && !isError && items.length === 0 && (
           <EmptyState
             title="Your wishlist is empty"
             description="Save products you love and they will appear here."

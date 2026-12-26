@@ -92,7 +92,9 @@ export function Sidebar({ mobileOpen, onCloseMobile }: SidebarProps) {
       </div>
 
       <nav className="mt-2 flex-1 space-y-1 overflow-y-auto px-3">
-        {SIDEBAR_NAV.map((item) => {
+        {SIDEBAR_NAV.filter(
+          (item) => isLoggedIn || item.href !== ROUTES.account
+        ).map((item) => {
           const Icon = item.icon;
           const active =
             item.href === "/"

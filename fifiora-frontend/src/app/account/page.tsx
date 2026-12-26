@@ -37,6 +37,7 @@ import {
 import { fetchOrders } from "@/services/order.service";
 import { useWishlist } from "@/hooks/use-wishlist";
 import { cn } from "@/lib/utils";
+import { fetchCurrentUser } from "@/services/auth.service";
 
 type AccountSection =
   | "overview"
@@ -66,6 +67,18 @@ const SIDEBAR_ITEMS: {
 export default function AccountPage() {
   const router = useRouter();
   const queryClient = useQueryClient();
+  const { data: currentUser, isLoading: authLoading } = useQuery({
+    queryKey: ["auth", "me"],
+    queryFn: fetchCurrentUser,
+    retry: false,
+    staleTime: 1000 * 60,
+  });
+
+  useEffect(() => {
+    if (!authLoading && !currentUser) {
+      router.replace("/login?redirect=/account");
+    }
+  }, [authLoading, currentUser, router]);
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
@@ -124,6 +137,7 @@ export default function AccountPage() {
   } = useQuery({
     queryKey: ["account", "profile"],
     queryFn: fetchProfile,
+    enabled: Boolean(currentUser),
   });
 
   const {
@@ -134,6 +148,7 @@ export default function AccountPage() {
   } = useQuery({
     queryKey: ["account", "addresses"],
     queryFn: fetchAddresses,
+    enabled: Boolean(currentUser),
   });
 
   const createAddressMutation = useMutation({
@@ -169,6 +184,7 @@ export default function AccountPage() {
   const { data: orders } = useQuery({
     queryKey: ["orders"],
     queryFn: fetchOrders,
+    enabled: Boolean(currentUser),
   });
 
   const { data: wishlist } = useWishlist();
@@ -230,6 +246,18 @@ export default function AccountPage() {
   const totalOrders = orders?.length ?? 0;
   const wishlistCount = wishlist?.length ?? 0;
   const ratingDisplay = totalOrders > 0 ? "4.8" : "—";
+
+  if (authLoading || !currentUser) {
+    return (
+      <AppShell>
+        {authLoading ? (
+          <LoadingState label="Checking your account..." />
+        ) : (
+          <LoadingState label="Redirecting to login..." />
+        )}
+      </AppShell>
+    );
+  }
 
   return (
     <AppShell>

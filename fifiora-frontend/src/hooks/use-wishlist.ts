@@ -8,6 +8,7 @@ import {
   removeFromWishlist,
 } from "@/services/wishlist.service";
 import { ApiError } from "@/lib/api-client";
+import { fetchCurrentUser } from "@/services/auth.service";
 import type { Product } from "@/types";
 
 interface WishlistMutationVariables {
@@ -21,9 +22,17 @@ function getRedirectPath() {
 }
 
 export function useWishlist() {
+  const auth = useQuery({
+    queryKey: ["auth", "me"],
+    queryFn: fetchCurrentUser,
+    retry: false,
+    staleTime: 1000 * 60,
+  });
+
   return useQuery({
     queryKey: ["wishlist"],
     queryFn: fetchWishlist,
+    enabled: Boolean(auth.data),
     retry: false,
     staleTime: 1000 * 60,
     refetchOnWindowFocus: false,

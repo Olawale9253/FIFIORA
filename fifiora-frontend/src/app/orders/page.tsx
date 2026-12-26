@@ -22,6 +22,8 @@ import { formatNairaFromKobo } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { ROUTES } from "@/constants/routes";
 import type { FulfilmentStatus, Order } from "@/types";
+import { fetchCurrentUser } from "@/services/auth.service";
+import { Button } from "@/components/ui/Button";
 
 type FilterKey =
   | "all"
@@ -99,9 +101,17 @@ function getStatusMeta(status: FulfilmentStatus) {
 const PAGE_SIZE = 6;
 
 export default function OrdersPage() {
+  const { data: currentUser, isLoading: authLoading } = useQuery({
+    queryKey: ["auth", "me"],
+    queryFn: fetchCurrentUser,
+    retry: false,
+    staleTime: 1000 * 60,
+  });
+
   const { data: orders, isLoading, isError, refetch } = useQuery({
     queryKey: ["orders"],
     queryFn: fetchOrders,
+    enabled: Boolean(currentUser),
   });
 
   const [activeFilter, setActiveFilter] = useState<FilterKey>("all");
@@ -194,16 +204,33 @@ export default function OrdersPage() {
         )}
 
         {/* Loading / Error / Empty States */}
-        {isLoading && <LoadingState label="Loading your orders..." />}
+        {authLoading || (Boolean(currentUser) && isLoading) ? (
+          <LoadingState label="Loading your orders..." />
+        ) : null}
 
-        {isError && (
+        {!authLoading && !currentUser && (
+          <div className="flex flex-col items-center justify-center py-16 text-center">
+            <ShoppingBag className="h-10 w-10 text-primary" aria-hidden="true" />
+            <h3 className="mt-3 font-heading text-lg text-primary">
+              Sign in to view your orders
+            </h3>
+            <p className="mt-1 max-w-sm text-sm text-muted">
+              Log in to track purchases, delivery progress, and order history.
+            </p>
+            <Link href="/login?redirect=/orders" className="mt-4">
+              <Button size="sm">Log In</Button>
+            </Link>
+          </div>
+        )}
+
+        {!authLoading && currentUser && isError && (
           <ErrorState
             message="Could not load your orders from the server."
             onRetry={() => refetch()}
           />
         )}
 
-        {!isLoading && !isError && list.length === 0 && (
+        {!authLoading && Boolean(currentUser) && !isLoading && !isError && list.length === 0 && (
           <EmptyState
             title="No orders yet"
             description="When you place an order, it will appear here."
