@@ -57,7 +57,7 @@ export function ProductCard({
   return (
     <article className="flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-surface p-3 shadow-sm">
       {/* Clickable image */}
-      <div className="relative mb-3 aspect-square w-full overflow-hidden rounded-xl bg-soft-pink/60 p-2">
+      <div className="relative mb-3 aspect-square w-full overflow-hidden rounded-xl bg-soft-pink/60">
         <Link
           href={`${ROUTES.products}/${product.slug}`}
           className="block h-full w-full"
@@ -68,7 +68,7 @@ export function ProductCard({
               alt={primaryImage.alt || product.name}
               fill
               sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 20vw"
-              className="object-contain transition-transform duration-300 hover:scale-105"
+              className="object-cover transition-transform duration-300 hover:scale-105"
             />
           ) : (
             <div className="flex h-full w-full items-center justify-center text-xs text-muted">
