@@ -1,7 +1,9 @@
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL;
-
-if (!API_BASE_URL) {
-  throw new Error("Missing NEXT_PUBLIC_API_BASE_URL in .env.local.");
+function getApiBaseUrl(): string {
+  const url = process.env.NEXT_PUBLIC_API_BASE_URL;
+  if (!url) {
+    throw new Error("Missing NEXT_PUBLIC_API_BASE_URL in environment.");
+  }
+  return url;
 }
 
 export class ApiError extends Error {
@@ -24,6 +26,7 @@ export async function apiClient<T>(
   endpoint: string,
   options: RequestOptions = {}
 ): Promise<T> {
+  const API_BASE_URL = getApiBaseUrl();
   const { body, headers, ...rest } = options;
 
   const isFormData =
