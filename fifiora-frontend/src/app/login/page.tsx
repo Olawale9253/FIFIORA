@@ -25,8 +25,8 @@ export default function LoginPage() {
 
   const loginMutation = useMutation({
     mutationFn: login,
-    onSuccess: () => {
-      queryClient.clear();
+    onSuccess: (data) => {
+      queryClient.setQueryData(["auth", "me"], data.user);
       // Read the redirect param at callback time (client-only).
       // This avoids useSearchParams() at render time, which breaks
       // static prerendering of /login.

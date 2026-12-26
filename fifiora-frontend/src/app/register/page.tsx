@@ -34,8 +34,8 @@ export default function RegisterPage() {
 
   const registerMutation = useMutation({
     mutationFn: register,
-    onSuccess: () => {
-      queryClient.clear();
+    onSuccess: (data) => {
+      queryClient.setQueryData(["auth", "me"], data.user);
       // Read the redirect param at callback time (client-only).
       // This avoids useSearchParams() at render time, which breaks
       // static prerendering of /register.

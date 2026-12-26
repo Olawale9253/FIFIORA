@@ -87,7 +87,8 @@ export default function CheckoutPage() {
     queryKey: ["auth", "me"],
     queryFn: fetchCurrentUser,
     retry: false,
-    staleTime: 0,
+    staleTime: 1000 * 60 * 5,
+    refetchOnWindowFocus: false,
   });
 
   const { data: cart, isLoading, isError, refetch } = useCart();
@@ -234,7 +235,7 @@ export default function CheckoutPage() {
   if (authLoading) {
     return (
       <AppShell>
-        <LoadingState label="Checking session..." />
+        <LoadingState label="Loading checkout..." />
       </AppShell>
     );
   }

@@ -51,7 +51,8 @@ export function Sidebar({ mobileOpen, onCloseMobile }: SidebarProps) {
     queryKey: ["auth", "me"],
     queryFn: fetchCurrentUser,
     retry: false,
-    staleTime: 0,
+    staleTime: 1000 * 60 * 5,
+    refetchOnWindowFocus: false,
   });
 
   const isLoggedIn =
