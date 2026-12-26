@@ -67,7 +67,11 @@ export default function RegisterPage() {
       <div className="lg:hidden">
         {/* Fixed top brand + image */}
         <div className="fixed inset-x-0 top-0 z-0 flex h-[40vh] flex-col items-center justify-center bg-[#FCE4EF] px-4 pt-4">
-          <div className="flex flex-col items-center">
+          <Link
+            href="/"
+            aria-label="Go to Fifiora home page"
+            className="flex flex-col items-center"
+          >
             <svg
               viewBox="0 0 64 64"
               className="h-12 w-12 sm:h-14 sm:w-14"
@@ -95,7 +99,7 @@ export default function RegisterPage() {
             <span className="text-[10px] font-medium text-primary/80">
               Shop Smart. Live Stylish.
             </span>
-          </div>
+          </Link>
 
           <img
             src="/images/banners/login-hero.png"
@@ -285,7 +289,11 @@ export default function RegisterPage() {
 
         <div className="relative z-10 mx-auto grid min-h-screen max-w-[1440px] grid-cols-12">
           <div className="relative z-20 col-span-4 flex flex-col justify-between px-12 py-10">
-            <div className="flex flex-col items-start">
+            <Link
+              href="/"
+              aria-label="Go to Fifiora home page"
+              className="flex flex-col items-start"
+            >
               <svg
                 viewBox="0 0 64 64"
                 className="h-14 w-14"
@@ -313,7 +321,7 @@ export default function RegisterPage() {
               <span className="mt-1 text-xs font-medium text-primary/80">
                 Shop Smart. Live Stylish.
               </span>
-            </div>
+            </Link>
 
             <div className="max-w-[230px] space-y-4 pb-6">
               <h1 className="font-heading text-5xl font-bold leading-[1.02] text-primary">
