@@ -14,12 +14,30 @@ import adminDashboardRoutes from "./routes/admin-dashboard.routes.js";
 
 const app = express();
 
-const FRONTEND_ORIGIN =
-  process.env.FRONTEND_ORIGIN ?? "http://localhost:3000";
+const configuredOrigins = (process.env.FRONTEND_ORIGIN ?? "")
+  .split(",")
+  .map((origin) => origin.trim())
+  .filter(Boolean);
+
+const allowedOrigins = new Set([
+  "http://localhost:3000",
+  "https://fifiora-frontend.vercel.app",
+  ...configuredOrigins,
+]);
 
 app.use(
   cors({
-    origin: FRONTEND_ORIGIN,
+    origin(origin, callback) {
+      if (
+        !origin ||
+        allowedOrigins.has(origin) ||
+        /^https:\/\/[a-z0-9-]+(?:-[a-z0-9-]+)*\.vercel\.app$/i.test(origin)
+      ) {
+        callback(null, origin ?? true);
+        return;
+      }
+      callback(null, false);
+    },
     credentials: true,
   })
 );

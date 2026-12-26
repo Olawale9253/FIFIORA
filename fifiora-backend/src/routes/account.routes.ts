@@ -3,6 +3,7 @@ import { z } from "zod";
 import { supabaseAdmin } from "../lib/supabase.js";
 import { requireAuth } from "../middleware/auth.js";
 import { HttpError } from "../middleware/errors.js";
+import { clearSessionCookie } from "../lib/session-cookie.js";
 
 const router = Router();
 
@@ -187,10 +188,7 @@ router.post("/delete", async (req, res, next) => {
 
     if (error) throw error;
 
-    res.setHeader(
-      "Set-Cookie",
-      `fifiora_session=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT`
-    );
+    clearSessionCookie(res);
 
     res.json({ ok: true });
   } catch (err) {

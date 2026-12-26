@@ -16,6 +16,7 @@ import {
 import { Button } from "@/components/ui/Button";
 import { register } from "@/services/auth.service";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { ApiError } from "@/lib/api-client";
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -61,6 +62,14 @@ export default function RegisterPage() {
       password,
     });
   };
+
+  const registerErrorMessage =
+    localError ??
+    (registerMutation.error instanceof ApiError
+      ? registerMutation.error.message
+      : registerMutation.isError
+        ? "Could not connect to the registration service. Please try again."
+        : null);
 
   return (
     <div className="relative min-h-screen bg-[#FCE4EF] lg:overflow-hidden">
@@ -133,8 +142,7 @@ export default function RegisterPage() {
 
             {(localError || registerMutation.isError) && (
               <div className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-[11px] font-medium text-red-700">
-                {localError ??
-                  "Could not create account. Check your details and try again."}
+                {registerErrorMessage}
               </div>
             )}
 
@@ -390,8 +398,7 @@ export default function RegisterPage() {
 
               {(localError || registerMutation.isError) && (
                 <div className="mt-4 rounded-xl bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-700">
-                  {localError ??
-                    "Could not create account. Check your details and try again."}
+                  {registerErrorMessage}
                 </div>
               )}
 

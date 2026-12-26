@@ -8,6 +8,10 @@ import {
   requireAuth,
   type AuthUser,
 } from "../middleware/auth.js";
+import {
+  clearSessionCookie,
+  setSessionCookie,
+} from "../lib/session-cookie.js";
 
 const router = Router();
 
@@ -27,27 +31,6 @@ const registerSchema = z.object({
 
 const registrationConflictMessage =
   "Please recheck your email and password and try again.";
-
-function setSessionCookie(
-  res: import("express").Response,
-  token: string,
-  rememberMe = true
-) {
-  const maxAge = rememberMe ? `; Max-Age=${60 * 60 * 24 * 7}` : "";
-  res.setHeader(
-    "Set-Cookie",
-    `fifiora_session=${encodeURIComponent(
-      token
-    )}; Path=/; HttpOnly; SameSite=Lax${maxAge}`
-  );
-}
-
-function clearSessionCookie(res: import("express").Response) {
-  res.setHeader(
-    "Set-Cookie",
-    `fifiora_session=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT`
-  );
-}
 
 router.post("/login", async (req, res, next) => {
   try {
