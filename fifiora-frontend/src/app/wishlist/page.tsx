@@ -134,7 +134,7 @@ export default function WishlistPage() {
     ) : undefined;
 
   const filtered = useMemo(() => {
-    let list =
+    const list =
       activeFilter === "all"
         ? [...items]
         : items.filter((p) => p.categorySlug === activeFilter);
@@ -352,9 +352,11 @@ export default function WishlistPage() {
 
                       <button
                         type="button"
-                        onClick={() =>
+                        onClick={(event) => {
+                          event.preventDefault();
+                          event.stopPropagation();
                           removeWishlist.mutate({ productId: product.id })
-                        }
+                        }}
                         disabled={removeWishlist.isPending}
                         aria-label={`Remove ${product.name} from wishlist`}
                         className="absolute right-2 top-2 inline-flex h-7 w-7 items-center justify-center rounded-full bg-white/90 text-primary shadow-sm"

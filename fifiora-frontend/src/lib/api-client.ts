@@ -3,7 +3,10 @@ function getApiBaseUrl(): string {
   if (!url) {
     throw new Error("Missing NEXT_PUBLIC_API_BASE_URL in environment.");
   }
-  return url;
+  const normalized = url.replace(/\/+$/, "");
+  return normalized.endsWith("/api/v1")
+    ? normalized
+    : `${normalized}/api/v1`;
 }
 
 export class ApiError extends Error {
@@ -28,6 +31,8 @@ export async function apiClient<T>(
 ): Promise<T> {
   const API_BASE_URL = getApiBaseUrl();
   const { body, headers, ...rest } = options;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 30_000);
 
   const isFormData =
     typeof FormData !== "undefined" && body instanceof FormData;
@@ -39,6 +44,7 @@ export async function apiClient<T>(
 
   const response = await fetch(`${API_BASE_URL}${endpoint}`, {
     ...rest,
+    signal: rest.signal ?? controller.signal,
     credentials: "include",
     headers: {
       ...(isFormData ? {} : { "Content-Type": "application/json" }),
@@ -50,7 +56,7 @@ export async function apiClient<T>(
         ? (body as FormData)
         : JSON.stringify(body)
       : undefined,
-  });
+  }).finally(() => clearTimeout(timeout));
 
   let data: unknown = null;
   const contentType = response.headers.get("content-type");

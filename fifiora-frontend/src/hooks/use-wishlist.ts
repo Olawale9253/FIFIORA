@@ -60,7 +60,7 @@ export function useAddToWishlist() {
         router.push(`/login?redirect=${encodeURIComponent(getRedirectPath())}`);
       }
     },
-    onSuccess: () => {
+    onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ["wishlist"] });
     },
   });
@@ -90,7 +90,7 @@ export function useRemoveFromWishlist() {
         router.push(`/login?redirect=${encodeURIComponent(getRedirectPath())}`);
       }
     },
-    onSuccess: () => {
+    onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ["wishlist"] });
     },
   });
