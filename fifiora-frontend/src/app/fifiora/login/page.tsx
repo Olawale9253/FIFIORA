@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Mail, Lock, LogIn } from "lucide-react";
 import { login } from "@/services/auth.service";
+import { ApiError } from "@/lib/api-client";
 
 export default function AdminLoginPage() {
   const router = useRouter();
@@ -35,9 +36,19 @@ export default function AdminLoginPage() {
       window.localStorage.setItem("fifiora_admin_token", res.token);
       router.replace("/fifiora");
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Admin login failed"
-      );
+      if (err instanceof ApiError) {
+        setError(err.message);
+      } else if (err instanceof Error) {
+        setError(
+          err.message === "Not an owner account"
+            ? "This account does not have administrator access."
+            : err.message === "Invalid credentials"
+              ? "The email or password is incorrect."
+              : "Unable to sign in. Please try again."
+        );
+      } else {
+        setError("Unable to sign in. Please try again.");
+      }
     } finally {
       setLoading(false);
     }

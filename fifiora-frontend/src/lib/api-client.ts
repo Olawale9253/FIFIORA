@@ -31,9 +31,6 @@ export async function apiClient<T>(
 ): Promise<T> {
   const API_BASE_URL = getApiBaseUrl();
   const { body, headers, ...rest } = options;
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 60_000);
-
   const isFormData =
     typeof FormData !== "undefined" && body instanceof FormData;
 
@@ -42,21 +39,34 @@ export async function apiClient<T>(
       ? window.localStorage.getItem("fifiora_admin_token")
       : null;
 
-  const response = await fetch(`${API_BASE_URL}${endpoint}`, {
-    ...rest,
-    signal: rest.signal ?? controller.signal,
-    credentials: "include",
-    headers: {
-      ...(isFormData ? {} : { "Content-Type": "application/json" }),
-      ...(adminToken ? { Authorization: `Bearer ${adminToken}` } : {}),
-      ...headers,
-    },
-    body: body
-      ? isFormData
-        ? (body as FormData)
-        : JSON.stringify(body)
-      : undefined,
-  }).finally(() => clearTimeout(timeout));
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE_URL}${endpoint}`, {
+      ...rest,
+      credentials: "include",
+      headers: {
+        ...(isFormData ? {} : { "Content-Type": "application/json" }),
+        ...(adminToken ? { Authorization: `Bearer ${adminToken}` } : {}),
+        ...headers,
+      },
+      body: body
+        ? isFormData
+          ? (body as FormData)
+          : JSON.stringify(body)
+        : undefined,
+    });
+  } catch (error) {
+    if (error instanceof DOMException && error.name === "AbortError") {
+      throw new ApiError(
+        "The server is taking longer than usual. Please try again.",
+        504
+      );
+    }
+    throw new ApiError(
+      "Unable to reach the server. Check your connection and try again.",
+      0
+    );
+  }
 
   let data: unknown = null;
   const contentType = response.headers.get("content-type");

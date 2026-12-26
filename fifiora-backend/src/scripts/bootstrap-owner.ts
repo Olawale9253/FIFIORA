@@ -21,16 +21,20 @@ async function run() {
   if (selectError) throw selectError;
 
   if (existing) {
-    if (existing.role !== "OWNER") {
-      const { error } = await supabaseAdmin
-        .from("users")
-        .update({ role: "OWNER" })
-        .eq("id", existing.id);
-      if (error) throw error;
-      console.log(`Promoted existing user ${email} to OWNER.`);
-    } else {
-      console.log(`Owner ${email} already exists.`);
-    }
+    const passwordHash = await bcrypt.hash(password, 12);
+    const { error } = await supabaseAdmin
+      .from("users")
+      .update({
+        first_name: firstName,
+        last_name: lastName,
+        password_hash: passwordHash,
+        role: "OWNER",
+        deleted_at: null,
+        is_active: true,
+      })
+      .eq("id", existing.id);
+    if (error) throw error;
+    console.log(`Owner credentials updated for ${email}.`);
     return;
   }
 

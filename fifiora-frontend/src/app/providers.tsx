@@ -1,7 +1,7 @@
 "use client";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ThemeSync } from "@/components/layout/ThemeSync";
 
 export function Providers({ children }: { children: React.ReactNode }) {
@@ -22,6 +22,17 @@ export function Providers({ children }: { children: React.ReactNode }) {
         },
       })
   );
+
+  useEffect(() => {
+    const apiBase = process.env.NEXT_PUBLIC_API_BASE_URL?.replace(
+      /\/api\/v1\/?$/,
+      ""
+    );
+    if (!apiBase) return;
+    void fetch(`${apiBase}/health`, { method: "GET", cache: "no-store" }).catch(
+      () => undefined
+    );
+  }, []);
 
   return (
     <QueryClientProvider client={queryClient}>
