@@ -213,10 +213,10 @@ export default function ProductDetailPage() {
           <span>Back to All Products</span>
         </Link>
 
-        <div className="grid h-[calc(100dvh-190px)] min-h-[460px] max-h-[760px] grid-cols-1 grid-rows-[minmax(0,1.1fr)_minmax(0,0.9fr)] gap-4 overflow-hidden lg:grid-cols-2 lg:grid-rows-1 lg:gap-8">
+        <div className="grid grid-cols-1 gap-4 lg:h-[calc(100dvh-190px)] lg:min-h-[460px] lg:max-h-[760px] lg:grid-cols-2 lg:gap-8">
           {/* Image gallery */}
           <div className="flex min-h-0 flex-col gap-3">
-            <div className="relative min-h-0 flex-1 overflow-hidden rounded-3xl border border-border bg-soft-pink/60">
+            <div className="relative aspect-[4/3] w-full overflow-hidden rounded-3xl border border-border bg-soft-pink/60 lg:aspect-auto lg:min-h-0 lg:flex-1">
               {activeImage?.url ? (
                 <Image
                   src={activeImage.url}
@@ -224,7 +224,7 @@ export default function ProductDetailPage() {
                   fill
                   sizes="(max-width: 1024px) 100vw, 50vw"
                   priority
-                  className="object-cover"
+                  className="object-cover object-center"
                 />
               ) : (
                 <div className="flex h-full w-full items-center justify-center text-sm text-muted">
@@ -276,7 +276,7 @@ export default function ProductDetailPage() {
           </div>
 
           {/* Product info */}
-          <div className="min-h-0 space-y-4 overflow-y-auto overscroll-contain pr-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <div className="space-y-4 pr-1 lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain lg:[scrollbar-width:none] lg:[&::-webkit-scrollbar]:hidden">
             <div>
               <p className="text-xs font-medium uppercase tracking-wide text-muted">
                 {product.brand} · {product.categorySlug}
