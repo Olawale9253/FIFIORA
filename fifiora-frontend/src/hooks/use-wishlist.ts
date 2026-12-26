@@ -29,7 +29,7 @@ export function useWishlist() {
     staleTime: 1000 * 60,
   });
 
-  return useQuery({
+  const wishlist = useQuery({
     queryKey: ["wishlist"],
     queryFn: fetchWishlist,
     enabled: Boolean(auth.data),
@@ -37,6 +37,18 @@ export function useWishlist() {
     staleTime: 1000 * 60,
     refetchOnWindowFocus: false,
   });
+
+  if (!auth.data) {
+    return {
+      ...wishlist,
+      data: [] as Product[],
+      isLoading: auth.isLoading,
+      isFetching: auth.isLoading,
+      isError: false,
+    };
+  }
+
+  return wishlist;
 }
 
 export function useAddToWishlist() {

@@ -71,7 +71,7 @@ export default function WishlistPage() {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  const items = wishlist ?? [];
+  const items = currentUser ? (wishlist ?? []) : [];
 
   const filterPills = useMemo(() => {
     if (items.length === 0) return [];
@@ -103,7 +103,7 @@ export default function WishlistPage() {
   }, [items]);
 
   const wishlistFilterButtons =
-    !isLoading && !isError && filterPills.length > 0 ? (
+    Boolean(currentUser) && !isLoading && !isError && filterPills.length > 0 ? (
       <div className="flex items-center gap-2">
         {filterPills.map((pill) => {
           const active = activeFilter === pill.slug;
@@ -199,7 +199,7 @@ export default function WishlistPage() {
         </div>
 
         {/* Filter Pills + Custom Sort + View Toggle */}
-        {!isLoading && !isError && filterPills.length > 0 && (
+        {Boolean(currentUser) && !isLoading && !isError && filterPills.length > 0 && (
           <div className="flex items-center justify-end gap-3">
               <div className="flex items-center gap-2">
                 <span className="text-xs text-muted">Sort by:</span>
@@ -313,7 +313,7 @@ export default function WishlistPage() {
         )}
 
         {/* Live Wishlist Content + Side Card */}
-        {!isLoading && !isError && items.length > 0 && (
+        {Boolean(currentUser) && !isLoading && !isError && items.length > 0 && (
           <div className="grid grid-cols-1 gap-5 xl:grid-cols-4">
             <div
               className={cn(

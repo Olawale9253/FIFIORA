@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { X } from "lucide-react";
@@ -18,14 +18,21 @@ interface SidebarProps {
   onCloseMobile: () => void;
 }
 
+const subscribeToMount = () => () => {};
+const getClientSnapshot = () => true;
+const getServerSnapshot = () => false;
+
 export function Sidebar({ mobileOpen, onCloseMobile }: SidebarProps) {
   const pathname = usePathname();
   const router = useRouter();
   const queryClient = useQueryClient();
 
-  const [mounted, setMounted] = useState(false);
+  const mounted = useSyncExternalStore(
+    subscribeToMount,
+    getClientSnapshot,
+    getServerSnapshot
+  );
   const [logoutError, setLogoutError] = useState(false);
-  useEffect(() => setMounted(true), []);
 
   const { data: cart } = useCart();
   const { data: wishlist } = useWishlist();
@@ -93,7 +100,9 @@ export function Sidebar({ mobileOpen, onCloseMobile }: SidebarProps) {
 
       <nav className="mt-2 flex-1 space-y-1 overflow-y-auto px-3">
         {SIDEBAR_NAV.filter(
-          (item) => isLoggedIn || item.href !== ROUTES.account
+          (item) =>
+            isLoggedIn ||
+            (item.href !== ROUTES.account && item.href !== ROUTES.wishlist)
         ).map((item) => {
           const Icon = item.icon;
           const active =
