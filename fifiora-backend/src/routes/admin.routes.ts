@@ -252,6 +252,70 @@ router.get("/products", requireOwner, async (_req, res, next) => {
   }
 });
 
+router.get("/products/:id", requireOwner, async (req, res, next) => {
+  try {
+    const id = req.params.id;
+    const [productResult, imagesResult, variantsResult, specsResult, tagsResult, collectionsResult] =
+      await Promise.all([
+        supabaseAdmin.from("products").select("*").eq("id", id).single(),
+        supabaseAdmin
+          .from("product_images")
+          .select("*")
+          .eq("product_id", id)
+          .order("sort_order", { ascending: true }),
+        supabaseAdmin
+          .from("product_variants")
+          .select("*")
+          .eq("product_id", id),
+        supabaseAdmin
+          .from("product_specifications")
+          .select("*")
+          .eq("product_id", id)
+          .order("sort_order", { ascending: true }),
+        supabaseAdmin
+          .from("product_audience_tags")
+          .select("tag")
+          .eq("product_id", id),
+        supabaseAdmin
+          .from("product_collections")
+          .select("collections(slug)")
+          .eq("product_id", id),
+      ]);
+
+    if (productResult.error) throw productResult.error;
+    for (const result of [
+      imagesResult,
+      variantsResult,
+      specsResult,
+      tagsResult,
+      collectionsResult,
+    ]) {
+      if (result.error) throw result.error;
+    }
+
+    res.json({
+      product: productResult.data,
+      images: imagesResult.data ?? [],
+      variants: variantsResult.data ?? [],
+      specifications: specsResult.data ?? [],
+      audienceTags: (tagsResult.data ?? []).map((row) => row.tag),
+      collectionSlugs: (collectionsResult.data ?? [])
+        .map((row) => {
+          const collection = row.collections as
+            | { slug: string }
+            | { slug: string }[]
+            | null;
+          return Array.isArray(collection)
+            ? collection[0]?.slug
+            : collection?.slug;
+        })
+        .filter((slug): slug is string => Boolean(slug)),
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
 router.post("/products", requireOwner, async (req, res, next) => {
   try {
     const data = productSchema.parse(req.body);
@@ -381,6 +445,15 @@ router.patch("/products/:id", requireOwner, async (req, res, next) => {
     const id = req.params.id;
     const data = productSchema.partial().parse(req.body);
 
+    if (
+      data.priceKobo !== undefined &&
+      data.salePriceKobo !== undefined &&
+      data.salePriceKobo !== null &&
+      data.salePriceKobo > data.priceKobo
+    ) {
+      throw new HttpError(400, "Sale price cannot be greater than price");
+    }
+
     const { error } = await supabaseAdmin
       .from("products")
       .update({
@@ -398,6 +471,7 @@ router.patch("/products/:id", requireOwner, async (req, res, next) => {
           ? { subcategory_slug: data.subcategorySlug }
           : {}),
         ...(data.brand !== undefined ? { brand: data.brand } : {}),
+        ...(data.sku !== undefined ? { sku: data.sku.trim() } : {}),
         ...(data.priceKobo !== undefined ? { price_kobo: data.priceKobo } : {}),
         ...(data.salePriceKobo !== undefined
           ? { sale_price_kobo: data.salePriceKobo }
@@ -429,6 +503,28 @@ router.patch("/products/:id", requireOwner, async (req, res, next) => {
             width: img.width ?? null,
             height: img.height ?? null,
             sort_order: img.sortOrder,
+          }))
+        );
+      }
+    }
+
+    if (data.variants) {
+      await supabaseAdmin
+        .from("product_variants")
+        .delete()
+        .eq("product_id", id);
+      if (data.variants.length > 0) {
+        await supabaseAdmin.from("product_variants").insert(
+          data.variants.map((variant) => ({
+            product_id: id,
+            sku: variant.sku.trim(),
+            label: variant.label.trim(),
+            options: variant.options,
+            price_kobo: variant.priceKobo,
+            sale_price_kobo: variant.salePriceKobo ?? null,
+            stock: variant.stock,
+            image_url: variant.imageUrl ?? null,
+            image_alt: variant.imageAlt ?? null,
           }))
         );
       }

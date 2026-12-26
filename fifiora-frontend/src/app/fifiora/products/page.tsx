@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Check, ChevronDown, Package, Plus, Trash2 } from "lucide-react";
+import { Check, ChevronDown, Package, Pencil, Plus, Trash2, X } from "lucide-react";
 import {
   AdminCategory,
   AdminCollection,
@@ -12,20 +12,15 @@ import {
   AdminVariantPayload,
   adminCreateProduct,
   adminDeleteProduct,
+  adminFetchProduct,
   adminFetchCategories,
   adminFetchCollections,
   adminFetchProducts,
+  adminUpdateProduct,
 } from "@/services/admin.service";
 
 const INITIAL_IMAGE: AdminImagePayload = { url: "", alt: "", sortOrder: 0 };
 const INITIAL_SPEC: AdminSpecPayload = { label: "", value: "", sortOrder: 0 };
-const INITIAL_VARIANT: AdminVariantPayload = {
-  sku: "",
-  label: "",
-  options: {},
-  priceKobo: 0,
-  stock: 0,
-};
 const fieldClassName =
   "h-11 w-full rounded-xl border border-border bg-white px-3.5 text-sm text-text shadow-sm transition-colors placeholder:text-muted/70 focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10";
 const sectionClassName =
@@ -195,6 +190,7 @@ export default function AdminProductsPage() {
   const [collections, setCollections] = useState<AdminCollection[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [editingId, setEditingId] = useState<string | null>(null);
 
   // form state
   const [slug, setSlug] = useState("");
@@ -202,7 +198,6 @@ export default function AdminProductsPage() {
   const [shortDescription, setShortDescription] = useState("");
   const [description, setDescription] = useState("");
   const [categoryId, setCategoryId] = useState("");
-  const [categorySlug, setCategorySlug] = useState("");
   const [subcategorySlug, setSubcategorySlug] = useState("");
   const [brand, setBrand] = useState("Fifiora");
   const [sku, setSku] = useState("");
@@ -240,14 +235,42 @@ export default function AdminProductsPage() {
   }
 
   useEffect(() => {
-    load();
+    const timer = window.setTimeout(() => {
+      void load();
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, []);
 
   function toggleArrayValue<T>(arr: T[], value: T): T[] {
     return arr.includes(value) ? arr.filter((v) => v !== value) : [...arr, value];
   }
 
-  async function handleCreate(e: React.FormEvent) {
+  function resetForm() {
+    setEditingId(null);
+    setSlug("");
+    setName("");
+    setShortDescription("");
+    setDescription("");
+    setCategoryId("");
+    setSubcategorySlug("");
+    setBrand("Fifiora");
+    setSku("");
+    setPriceNaira("");
+    setSalePriceNaira("");
+    setStock("");
+    setStatus("PUBLISHED");
+    setIsFeatured(false);
+    setIsTrending(false);
+    setIsNewArrival(false);
+    setIsBestSeller(false);
+    setAudienceTags([]);
+    setCollectionSlugs([]);
+    setImages([{ ...INITIAL_IMAGE }]);
+    setSpecifications([{ ...INITIAL_SPEC }]);
+    setVariants([]);
+  }
+
+  async function handleSubmitProduct(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
 
@@ -290,39 +313,100 @@ export default function AdminProductsPage() {
     };
 
     try {
-      await adminCreateProduct(payload);
-      // reset form
-      setSlug("");
-      setName("");
-      setShortDescription("");
-      setDescription("");
-      setCategoryId("");
-      setCategorySlug("");
-      setSubcategorySlug("");
-      setBrand("Fifiora");
-      setSku("");
-      setPriceNaira("");
-      setSalePriceNaira("");
-      setStock("");
-      setStatus("PUBLISHED");
-      setIsFeatured(false);
-      setIsTrending(false);
-      setIsNewArrival(false);
-      setIsBestSeller(false);
-      setAudienceTags([]);
-      setCollectionSlugs([]);
-      setImages([{ ...INITIAL_IMAGE }]);
-      setSpecifications([{ ...INITIAL_SPEC }]);
-      setVariants([]);
+      if (editingId) {
+        await adminUpdateProduct(editingId, payload);
+      } else {
+        await adminCreateProduct(payload);
+      }
+      resetForm();
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to create");
+      setError(
+        err instanceof Error
+          ? err.message
+          : editingId
+            ? "Failed to update product"
+            : "Failed to create product"
+      );
     }
   }
 
   async function handleDelete(id: string) {
     await adminDeleteProduct(id);
     await load();
+  }
+
+  async function handleEdit(id: string) {
+    try {
+      setError(null);
+      const detail = await adminFetchProduct(id);
+      const product = detail.product;
+      setEditingId(id);
+      setSlug(product.slug);
+      setName(product.name);
+      setShortDescription(product.short_description ?? "");
+      setDescription(product.description ?? "");
+      setCategoryId(product.category_id ?? "");
+      setSubcategorySlug(product.subcategory_slug ?? "");
+      setBrand(product.brand ?? "Fifiora");
+      setSku(product.sku);
+      setPriceNaira((Number(product.price_kobo) / 100).toString());
+      setSalePriceNaira(
+        product.sale_price_kobo !== null
+          ? (Number(product.sale_price_kobo) / 100).toString()
+          : ""
+      );
+      setStock(String(product.stock));
+      setStatus(product.status);
+      setIsFeatured(product.is_featured);
+      setIsTrending(product.is_trending);
+      setIsNewArrival(product.is_new_arrival);
+      setIsBestSeller(product.is_best_seller);
+      setAudienceTags(detail.audienceTags);
+      setCollectionSlugs(detail.collectionSlugs);
+      setImages(
+        detail.images.length > 0
+          ? detail.images.map((image) => ({
+              url: image.url,
+              alt: image.alt,
+              width: image.width ?? undefined,
+              height: image.height ?? undefined,
+              sortOrder: image.sort_order,
+            }))
+          : [{ ...INITIAL_IMAGE }]
+      );
+      setSpecifications(
+        detail.specifications.length > 0
+          ? detail.specifications.map((spec) => ({
+              label: spec.label,
+              value: spec.value,
+              sortOrder: spec.sort_order,
+            }))
+          : [{ ...INITIAL_SPEC }]
+      );
+      setVariants(
+        detail.variants.map((variant) => ({
+          sku: variant.sku,
+          label: variant.label,
+          options: variant.options ?? {},
+          priceKobo: Number(variant.price_kobo),
+          salePriceKobo:
+            variant.sale_price_kobo !== null
+              ? Number(variant.sale_price_kobo)
+              : null,
+          stock: variant.stock,
+          imageUrl: variant.image_url ?? undefined,
+          imageAlt: variant.image_alt ?? undefined,
+        }))
+      );
+      document
+        .querySelector("form")
+        ?.scrollIntoView({ behavior: "smooth", block: "start" });
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Failed to load product details"
+      );
+    }
   }
 
   return (
@@ -351,19 +435,25 @@ export default function AdminProductsPage() {
       )}
 
       <form
-        onSubmit={handleCreate}
+        onSubmit={handleSubmitProduct}
         className="space-y-5 rounded-3xl border border-white/80 bg-surface p-4 shadow-[0_10px_30px_rgba(109,23,61,0.07)] sm:space-y-6 sm:p-6"
       >
         <div className="flex items-center gap-3 border-b border-border/70 pb-4">
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-soft-pink text-primary">
-            <Plus className="h-4 w-4" aria-hidden="true" />
+            {editingId ? (
+              <Pencil className="h-4 w-4" aria-hidden="true" />
+            ) : (
+              <Plus className="h-4 w-4" aria-hidden="true" />
+            )}
           </span>
           <div>
             <h2 className="font-heading text-lg font-bold text-text">
-              Create Product
+              {editingId ? "Edit Product" : "Create Product"}
             </h2>
             <p className="text-xs text-muted">
-              Add product details, pricing, and catalogue settings.
+              {editingId
+                ? "Update product details, pricing, and catalogue settings."
+                : "Add product details, pricing, and catalogue settings."}
             </p>
           </div>
         </div>
@@ -718,13 +808,27 @@ export default function AdminProductsPage() {
           </button>
         </section>
 
-        <div className="border-t border-border/70 pt-4 sm:flex sm:justify-end">
+        <div className="border-t border-border/70 pt-4 sm:flex sm:justify-end sm:gap-3">
+          {editingId && (
+            <button
+              type="button"
+              onClick={resetForm}
+              className="mb-3 inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-border bg-white px-5 text-sm font-semibold text-text hover:bg-soft-pink/40 sm:mb-0 sm:w-auto"
+            >
+              <X className="h-4 w-4" aria-hidden="true" />
+              <span>Cancel</span>
+            </button>
+          )}
           <button
             type="submit"
             className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-primary px-6 text-sm font-semibold text-white shadow-sm transition-all hover:-translate-y-0.5 hover:bg-primary-dark hover:shadow-md focus:outline-none focus:ring-4 focus:ring-primary/20 sm:w-auto"
           >
-            <Plus className="h-4 w-4" aria-hidden="true" />
-            <span>Create Product</span>
+            {editingId ? (
+              <Pencil className="h-4 w-4" aria-hidden="true" />
+            ) : (
+              <Plus className="h-4 w-4" aria-hidden="true" />
+            )}
+            <span>{editingId ? "Save Changes" : "Create Product"}</span>
           </button>
         </div>
       </form>
@@ -783,14 +887,25 @@ export default function AdminProductsPage() {
                   </div>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() => handleDelete(p.id)}
-                  aria-label={`Delete ${p.name}`}
-                  className="inline-flex h-9 w-9 shrink-0 items-center justify-center self-end rounded-xl bg-red-50 text-red-600 transition-colors hover:bg-red-100 focus:outline-none focus:ring-4 focus:ring-red-100 sm:self-auto"
-                >
-                  <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                </button>
+                <div className="flex shrink-0 items-center justify-end gap-2 self-end sm:self-auto">
+                  <button
+                    type="button"
+                    onClick={() => handleEdit(p.id)}
+                    aria-label={`Edit ${p.name}`}
+                    className="inline-flex h-9 items-center justify-center gap-2 rounded-xl bg-primary/10 px-3 text-xs font-semibold text-primary transition-colors hover:bg-primary/15 focus:outline-none focus:ring-4 focus:ring-primary/10"
+                  >
+                    <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Edit</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleDelete(p.id)}
+                    aria-label={`Delete ${p.name}`}
+                    className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-red-50 text-red-600 transition-colors hover:bg-red-100 focus:outline-none focus:ring-4 focus:ring-red-100"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
+                </div>
               </li>
             ))}
           </ul>

@@ -110,6 +110,54 @@ export interface AdminProductPayload {
   specifications: AdminSpecPayload[];
 }
 
+export interface AdminProductDetail {
+  product: {
+    id: string;
+    slug: string;
+    name: string;
+    short_description: string | null;
+    description: string | null;
+    category_id: string | null;
+    category_slug: string | null;
+    subcategory_slug: string | null;
+    brand: string | null;
+    sku: string;
+    price_kobo: number | string;
+    sale_price_kobo: number | string | null;
+    stock: number;
+    status: "DRAFT" | "PUBLISHED" | "ARCHIVED";
+    is_featured: boolean;
+    is_trending: boolean;
+    is_new_arrival: boolean;
+    is_best_seller: boolean;
+  };
+  images: Array<{
+    url: string;
+    alt: string;
+    width: number | null;
+    height: number | null;
+    sort_order: number;
+  }>;
+  variants: Array<{
+    id: string;
+    sku: string;
+    label: string;
+    options: Record<string, string>;
+    price_kobo: number | string;
+    sale_price_kobo: number | string | null;
+    stock: number;
+    image_url: string | null;
+    image_alt: string | null;
+  }>;
+  specifications: Array<{
+    label: string;
+    value: string;
+    sort_order: number;
+  }>;
+  audienceTags: ("MEN" | "WOMEN" | "UNISEX")[];
+  collectionSlugs: string[];
+}
+
 export function adminFetchCategories(): Promise<AdminCategory[]> {
   return apiClient<AdminCategoryResponse[]>("/admin/categories").then((rows) =>
     rows.map((row) => ({
@@ -191,6 +239,10 @@ export function adminDeleteCollection(id: string): Promise<void> {
 
 export function adminFetchProducts(): Promise<AdminProduct[]> {
   return apiClient<AdminProduct[]>("/admin/products");
+}
+
+export function adminFetchProduct(id: string): Promise<AdminProductDetail> {
+  return apiClient<AdminProductDetail>(`/admin/products/${id}`);
 }
 
 export function adminCreateProduct(
