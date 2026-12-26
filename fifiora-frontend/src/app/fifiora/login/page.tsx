@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Mail, Lock, LogIn } from "lucide-react";
+import { Mail, Lock, Eye, EyeOff } from "lucide-react";
 import { login } from "@/services/auth.service";
 import { ApiError } from "@/lib/api-client";
 
@@ -10,6 +10,7 @@ export default function AdminLoginPage() {
   const router = useRouter();
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -88,13 +89,25 @@ export default function AdminLoginPage() {
           <div className="relative">
             <Lock className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-primary" aria-hidden="true" />
             <input
-              type="password"
+              type={showPassword ? "text" : "password"}
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="Password"
               className="h-12 w-full rounded-xl border border-[#F3D6E2] bg-[#FDF7FA] pl-11 pr-11 text-sm text-text placeholder:text-muted focus:border-primary focus:outline-none"
             />
+            <button
+              type="button"
+              onClick={() => setShowPassword((visible) => !visible)}
+              aria-label={showPassword ? "Hide password" : "Show password"}
+              className="absolute right-4 top-1/2 -translate-y-1/2 text-primary/70 hover:text-primary"
+            >
+              {showPassword ? (
+                <EyeOff className="h-4 w-4" aria-hidden="true" />
+              ) : (
+                <Eye className="h-4 w-4" aria-hidden="true" />
+              )}
+            </button>
           </div>
 
           <button
@@ -102,7 +115,6 @@ export default function AdminLoginPage() {
             disabled={loading}
             className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-primary text-sm font-semibold text-white hover:bg-primary-dark disabled:opacity-50"
           >
-            <LogIn className="h-4 w-4" aria-hidden="true" />
             <span>{loading ? "Signing in..." : "Sign In"}</span>
           </button>
         </form>
