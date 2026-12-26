@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useQuery } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import {
   ShoppingCart,
   Trash2,
@@ -29,26 +29,20 @@ import { fetchCurrentUser } from "@/services/auth.service";
 import { formatNairaFromKobo } from "@/lib/format";
 import { SITE_CONFIG } from "@/config/site";
 import { ROUTES } from "@/constants/routes";
-import { cn } from "@/lib/utils";
 
 export default function CartPage() {
   const router = useRouter();
+  const queryClient = useQueryClient();
 
-  const { data: cart, isLoading, isError, refetch, isFetching } = useCart();
+  const { data: cart, isLoading, isError, refetch } = useCart();
   const updateItem = useUpdateCartItem();
   const removeItem = useRemoveCartItem();
   const applyCoupon = useApplyCartCoupon();
   const clearCart = useClearCart();
 
-  const { data: currentUser } = useQuery({
-    queryKey: ["auth", "me"],
-    queryFn: fetchCurrentUser,
-    retry: false,
-    staleTime: 0,
-  });
-
   const [couponCode, setCouponCode] = useState("");
   const [couponFeedback, setCouponFeedback] = useState<string | null>(null);
+  const [checkingAuth, setCheckingAuth] = useState(false);
 
   const items = cart?.items ?? [];
   const subtotalKobo =
@@ -74,12 +68,24 @@ export default function CartPage() {
     });
   };
 
-  const goToCheckout = () => {
-    if (!currentUser) {
+  const goToCheckout = async () => {
+    setCheckingAuth(true);
+    try {
+      const user = await queryClient.fetchQuery({
+        queryKey: ["auth", "me"],
+        queryFn: fetchCurrentUser,
+        staleTime: 1000 * 60 * 5,
+      });
+      if (!user) {
+        router.push("/login?redirect=/cart/checkout");
+        return;
+      }
+      router.push("/cart/checkout");
+    } catch {
       router.push("/login?redirect=/cart/checkout");
-      return;
+    } finally {
+      setCheckingAuth(false);
     }
-    router.push("/cart/checkout");
   };
 
   return (
@@ -113,14 +119,8 @@ export default function CartPage() {
 
         {!isLoading && !isError && items.length > 0 && (
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-            {/* Left: Cart Table */}
             <div className="space-y-4 lg:col-span-8">
-              <div
-                className={cn(
-                  "overflow-hidden rounded-2xl border border-border bg-surface shadow-sm transition-opacity",
-                  isFetching && "opacity-60"
-                )}
-              >
+              <div className="overflow-hidden rounded-2xl border border-border bg-surface shadow-sm">
                 <div className="hidden grid-cols-12 items-center gap-2 border-b border-border bg-soft-pink/60 px-4 py-3 text-xs font-semibold text-primary sm:grid">
                   <span className="col-span-5">Product</span>
                   <span className="col-span-2 text-center">Price</span>
@@ -130,127 +130,142 @@ export default function CartPage() {
                 </div>
 
                 <div className="divide-y divide-border">
-                  {items.map((item) => (
-                    <div
-                      key={item.id}
-                      className="grid grid-cols-1 items-center gap-3 px-4 py-4 sm:grid-cols-12 sm:gap-2"
-                    >
-                      <div className="flex items-center gap-3 sm:col-span-5">
-                        <span className="hidden h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary text-white sm:flex">
-                          <CheckCircle2
-                            className="h-3.5 w-3.5"
-                            aria-hidden="true"
-                          />
-                        </span>
+                  {items.map((item) => {
+                    const isThisItemUpdating =
+                      updateItem.isPending &&
+                      updateItem.variables?.itemId === item.id;
 
-                        <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-soft-pink/60">
-                          {item.image?.url ? (
-                            <img
-                              src={item.image.url}
-                              alt={item.image.alt || item.name}
-                              className="h-full w-full object-cover"
+                    return (
+                      <div
+                        key={item.id}
+                        className="grid grid-cols-1 items-center gap-3 px-4 py-4 sm:grid-cols-12 sm:gap-2"
+                      >
+                        <div className="flex items-center gap-3 sm:col-span-5">
+                          <span className="hidden h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary text-white sm:flex">
+                            <CheckCircle2
+                              className="h-3.5 w-3.5"
+                              aria-hidden="true"
                             />
-                          ) : (
-                            <div className="flex h-full w-full items-center justify-center text-[10px] text-muted">
-                              No image
-                            </div>
-                          )}
-                        </div>
-
-                        <div className="min-w-0">
-                          <Link
-                            href={`${ROUTES.products}/${item.productSlug}`}
-                            className="line-clamp-1 text-sm font-semibold text-text hover:text-primary"
-                          >
-                            {item.name}
-                          </Link>
-                          {item.variantLabel && (
-                            <p className="mt-0.5 text-xs text-muted">
-                              {item.variantLabel}
-                            </p>
-                          )}
-                        </div>
-                      </div>
-
-                      <div className="flex items-center justify-between text-sm sm:col-span-2 sm:justify-center">
-                        <span className="text-xs text-muted sm:hidden">
-                          Price:
-                        </span>
-                        <span className="font-semibold text-primary">
-                          {formatNairaFromKobo(item.unitPriceKobo)}
-                        </span>
-                      </div>
-
-                      <div className="flex items-center justify-between sm:col-span-3 sm:justify-center">
-                        <span className="text-xs text-muted sm:hidden">
-                          Quantity:
-                        </span>
-                        <div className="inline-flex items-center rounded-full border border-border bg-background">
-                          <button
-                            type="button"
-                            onClick={() =>
-                              updateItem.mutate({
-                                itemId: item.id,
-                                quantity: item.quantity - 1,
-                              })
-                            }
-                            disabled={
-                              updateItem.isPending || item.quantity <= 1
-                            }
-                            aria-label="Decrease quantity"
-                            className="inline-flex h-8 w-8 items-center justify-center rounded-full text-primary disabled:opacity-40"
-                          >
-                            <Minus className="h-3.5 w-3.5" aria-hidden="true" />
-                          </button>
-
-                          <span className="min-w-7 text-center text-xs font-semibold text-text">
-                            {item.quantity}
                           </span>
 
+                          <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-soft-pink/60">
+                            {item.image?.url ? (
+                              <img
+                                src={item.image.url}
+                                alt={item.image.alt || item.name}
+                                className="h-full w-full object-cover"
+                              />
+                            ) : (
+                              <div className="flex h-full w-full items-center justify-center text-[10px] text-muted">
+                                No image
+                              </div>
+                            )}
+                          </div>
+
+                          <div className="min-w-0">
+                            <Link
+                              href={`${ROUTES.products}/${item.productSlug}`}
+                              className="line-clamp-1 text-sm font-semibold text-text hover:text-primary"
+                            >
+                              {item.name}
+                            </Link>
+                            {item.variantLabel && (
+                              <p className="mt-0.5 text-xs text-muted">
+                                {item.variantLabel}
+                              </p>
+                            )}
+                          </div>
+                        </div>
+
+                        <div className="flex items-center justify-between text-sm sm:col-span-2 sm:justify-center">
+                          <span className="text-xs text-muted sm:hidden">
+                            Price:
+                          </span>
+                          <span className="font-semibold text-primary">
+                            {formatNairaFromKobo(item.unitPriceKobo)}
+                          </span>
+                        </div>
+
+                        <div className="flex items-center justify-between sm:col-span-3 sm:justify-center">
+                          <span className="text-xs text-muted sm:hidden">
+                            Quantity:
+                          </span>
+                          <div className="inline-flex items-center rounded-full border border-border bg-background">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                updateItem.mutate({
+                                  itemId: item.id,
+                                  quantity: item.quantity - 1,
+                                })
+                              }
+                              disabled={
+                                isThisItemUpdating || item.quantity <= 1
+                              }
+                              aria-label="Decrease quantity"
+                              className="inline-flex h-8 w-8 items-center justify-center rounded-full text-primary disabled:opacity-40"
+                            >
+                              <Minus
+                                className="h-3.5 w-3.5"
+                                aria-hidden="true"
+                              />
+                            </button>
+
+                            <span className="min-w-7 text-center text-xs font-semibold text-text">
+                              {item.quantity}
+                            </span>
+
+                            <button
+                              type="button"
+                              onClick={() =>
+                                updateItem.mutate({
+                                  itemId: item.id,
+                                  quantity: item.quantity + 1,
+                                })
+                              }
+                              disabled={
+                                isThisItemUpdating ||
+                                item.quantity >= item.maxStock
+                              }
+                              aria-label="Increase quantity"
+                              className="inline-flex h-8 w-8 items-center justify-center rounded-full text-primary disabled:opacity-40"
+                            >
+                              <Plus
+                                className="h-3.5 w-3.5"
+                                aria-hidden="true"
+                              />
+                            </button>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center justify-between text-sm sm:col-span-1 sm:justify-end">
+                          <span className="text-xs text-muted sm:hidden">
+                            Total:
+                          </span>
+                          <span className="font-bold text-primary">
+                            {formatNairaFromKobo(
+                              item.unitPriceKobo * item.quantity
+                            )}
+                          </span>
+                        </div>
+
+                        <div className="flex justify-end sm:col-span-1">
                           <button
                             type="button"
-                            onClick={() =>
-                              updateItem.mutate({
-                                itemId: item.id,
-                                quantity: item.quantity + 1,
-                              })
-                            }
-                            disabled={
-                              updateItem.isPending ||
-                              item.quantity >= item.maxStock
-                            }
-                            aria-label="Increase quantity"
-                            className="inline-flex h-8 w-8 items-center justify-center rounded-full text-primary disabled:opacity-40"
+                            onClick={() => removeItem.mutate(item.id)}
+                            disabled={removeItem.isPending}
+                            aria-label={`Remove ${item.name}`}
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-soft-pink text-primary hover:bg-accent/40 disabled:opacity-50"
                           >
-                            <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                            <Trash2
+                              className="h-3.5 w-3.5"
+                              aria-hidden="true"
+                            />
                           </button>
                         </div>
                       </div>
-
-                      <div className="flex items-center justify-between text-sm sm:col-span-1 sm:justify-end">
-                        <span className="text-xs text-muted sm:hidden">
-                          Total:
-                        </span>
-                        <span className="font-bold text-primary">
-                          {formatNairaFromKobo(
-                            item.unitPriceKobo * item.quantity
-                          )}
-                        </span>
-                      </div>
-
-                      <div className="flex justify-end sm:col-span-1">
-                        <button
-                          type="button"
-                          onClick={() => removeItem.mutate(item.id)}
-                          disabled={removeItem.isPending}
-                          aria-label={`Remove ${item.name}`}
-                          className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-soft-pink text-primary hover:bg-accent/40"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                        </button>
-                      </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               </div>
 
@@ -259,10 +274,12 @@ export default function CartPage() {
                   type="button"
                   onClick={() => clearCart.mutate()}
                   disabled={clearCart.isPending}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-primary px-4 py-2 text-xs font-semibold text-primary hover:bg-soft-pink"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-primary px-4 py-2 text-xs font-semibold text-primary hover:bg-soft-pink disabled:opacity-50"
                 >
                   <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Clear Cart</span>
+                  <span>
+                    {clearCart.isPending ? "Clearing..." : "Clear Cart"}
+                  </span>
                 </button>
 
                 <Link
@@ -274,7 +291,6 @@ export default function CartPage() {
               </div>
             </div>
 
-            {/* Right: Order Summary */}
             <aside className="h-fit space-y-4 rounded-2xl border border-border bg-surface p-5 shadow-sm lg:col-span-4">
               <div className="flex items-center gap-2">
                 <Tag className="h-4 w-4 text-primary" aria-hidden="true" />
@@ -357,9 +373,12 @@ export default function CartPage() {
                 className="w-full"
                 size="lg"
                 onClick={goToCheckout}
+                disabled={checkingAuth}
               >
                 <Lock className="h-4 w-4" aria-hidden="true" />
-                <span>Proceed to Checkout</span>
+                <span>
+                  {checkingAuth ? "Checking account..." : "Proceed to Checkout"}
+                </span>
               </Button>
 
               <div className="flex items-center gap-3">
