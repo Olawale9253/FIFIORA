@@ -407,7 +407,9 @@ export default function ProductDetailPage() {
                       ? "All available in your cart"
                       : addCart.isPending
                         ? "Adding..."
-                        : "Add to Cart"}
+                        : addCart.isSuccess
+                          ? "Added"
+                          : "Add to Cart"}
                 </span>
               </Button>
             </div>

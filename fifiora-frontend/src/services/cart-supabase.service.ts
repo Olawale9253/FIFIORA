@@ -177,16 +177,17 @@ export async function addCartItem(payload: {
   productId: string;
   variantId?: string;
   quantity: number;
-}): Promise<Cart> {
-  await releaseExpiredReservations();
+}): Promise<void> {
+  const [cartId, productResult] = await Promise.all([
+    getOrCreateCartId(),
+    supabase
+      .from("products")
+      .select("id, price_kobo, sale_price_kobo, stock, status")
+      .eq("id", payload.productId)
+      .maybeSingle(),
+  ]);
 
-  const cartId = await getOrCreateCartId();
-
-  const { data: product, error: productError } = await supabase
-    .from("products")
-    .select("id, price_kobo, sale_price_kobo, stock, status")
-    .eq("id", payload.productId)
-    .maybeSingle();
+  const { data: product, error: productError } = productResult;
 
   if (productError) throw new Error(productError.message);
   if (!product || product.status !== "PUBLISHED") {
@@ -259,7 +260,6 @@ export async function addCartItem(payload: {
     if (insertError) throw new Error(insertError.message);
   }
 
-  return fetchCart();
 }
 
 export async function updateCartItem(

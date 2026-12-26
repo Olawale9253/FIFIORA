@@ -11,6 +11,7 @@ import {
 } from "@/services/cart-supabase.service";
 import { useCartStore, type LocalCartItem } from "@/store/cart-store";
 import type { Cart } from "@/types";
+import { SITE_CONFIG } from "@/config/site";
 
 interface AddCartItemVariables {
   productId: string;
@@ -114,6 +115,21 @@ export function useAddCartItem() {
           items: nextItems,
           subtotalKobo: computeSubtotal(nextItems),
         });
+      } else {
+        const fallbackItem = {
+          ...localItem,
+          id: `${localItem.productId}-${localItem.variantId ?? "base"}`,
+        };
+        queryClient.setQueryData<Cart>(["cart"], {
+          id: "guest-cart",
+          items: [fallbackItem],
+          subtotalKobo: computeSubtotal([fallbackItem]),
+          discountKobo: 0,
+          deliveryFeeKobo: SITE_CONFIG.standardDeliveryFeeKobo,
+          totalKobo:
+            computeSubtotal([fallbackItem]) +
+            SITE_CONFIG.standardDeliveryFeeKobo,
+        });
       }
 
       return {
@@ -145,9 +161,8 @@ export function useAddCartItem() {
         );
       }
     },
-    onSuccess: (cart) => {
-      queryClient.setQueryData(["cart"], cart);
-      useCartStore.getState().setItemsFromServer(cart.items);
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["cart"] });
     },
   });
 }
