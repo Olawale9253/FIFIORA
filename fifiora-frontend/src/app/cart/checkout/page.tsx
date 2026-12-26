@@ -122,6 +122,9 @@ export default function CheckoutPage() {
   const [cardNumber, setCardNumber] = useState("");
   const [cardExpiry, setCardExpiry] = useState("");
   const [cardCvc, setCardCvc] = useState("");
+  const [cardNumberError, setCardNumberError] = useState<string | null>(null);
+  const [cardExpiryError, setCardExpiryError] = useState<string | null>(null);
+  const [cardCvcError, setCardCvcError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!authLoading && !currentUser) {
@@ -132,10 +135,19 @@ export default function CheckoutPage() {
   useEffect(() => {
     if (savedAddresses.length > 0 && selectedAddressId === "new") {
       const first = savedAddresses[0];
-      setSelectedAddressId(first.id ?? "new");
-      fillAddress(first);
+      const timer = window.setTimeout(() => {
+        setSelectedAddressId(first.id ?? "new");
+        setFullName(first.fullName);
+        setEmail(first.email);
+        setPhone(first.phone);
+        setStreet(first.street);
+        setCity(first.city);
+        setState(first.state);
+        setLandmark(first.landmark ?? "");
+      }, 0);
+      return () => window.clearTimeout(timer);
     }
-  }, [savedAddresses]);
+  }, [savedAddresses, selectedAddressId]);
 
   function fillAddress(addr: Address) {
     setFullName(addr.fullName);
@@ -268,6 +280,7 @@ export default function CheckoutPage() {
 
   const handleCardNumberChange = (value: string) => {
     setCardNumber(value.replace(/\D/g, "").slice(0, 16));
+    setCardNumberError(null);
     setError(null);
   };
 
@@ -278,29 +291,32 @@ export default function CheckoutPage() {
         ? `${digits.slice(0, 2)}/${digits.slice(2)}`
         : digits
     );
+    setCardExpiryError(null);
     setError(null);
   };
 
   const handleCvcChange = (value: string) => {
     setCardCvc(value.replace(/\D/g, "").slice(0, 3));
+    setCardCvcError(null);
     setError(null);
   };
 
   const handlePay = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    setCardNumberError(null);
+    setCardExpiryError(null);
+    setCardCvcError(null);
     setSubmitting(true);
 
     try {
       if (paymentMethod === "CARD") {
         if (!/^\d{16}$/.test(cardNumber)) {
-          throw new Error("Please enter all 16 digits of your card number.");
+          throw new Error("Card number must be 16 digits");
         }
 
         if (!isValidCardNumber(cardNumber)) {
-          throw new Error(
-            "That card number looks invalid. Please check it and try again."
-          );
+          throw new Error("Invalid card number");
         }
 
         if (!/^(0[1-9]|1[0-2])\/\d{2}$/.test(cardExpiry)) {
@@ -366,6 +382,22 @@ export default function CheckoutPage() {
       router.replace(`/orders/${created.orderId}`);
     } catch (err) {
       const message = err instanceof Error ? err.message : "";
+      if (message === "Card number must be 16 digits") {
+        setCardNumberError("Enter all 16 digits of the card number.");
+      } else if (message === "Invalid card number") {
+        setCardNumberError("Invalid card number.");
+      } else if (
+        message === "Expiry must be MM/YY" ||
+        message === "Card has expired"
+      ) {
+        setCardExpiryError(
+          message === "Card has expired"
+            ? "This card has expired."
+            : "Enter the expiry date in MM/YY format."
+        );
+      } else if (message === "CVC must be 3 digits") {
+        setCardCvcError("Enter the 3-digit security code.");
+      } else {
       const cardErrorMessages: Record<string, string> = {
         "Validation failed":
           "We couldn't verify those card details. Please check the card number, expiry date, and security code.",
@@ -384,6 +416,7 @@ export default function CheckoutPage() {
               (message || "We couldn't complete the payment. Please try again.")
           : message || "We couldn't complete the payment. Please try again."
       );
+      }
     } finally {
       setSubmitting(false);
     }
@@ -652,32 +685,71 @@ export default function CheckoutPage() {
 
                     {selected && method.value === "CARD" && (
                       <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
-                        <input
-                          inputMode="numeric"
-                          value={cardNumber}
-                          onChange={(e) =>
-                            handleCardNumberChange(e.target.value)
-                          }
-                          placeholder="Card Number"
-                          maxLength={16}
-                          className="h-10 rounded-xl border border-border bg-background px-3 text-sm focus:border-primary focus:outline-none"
-                        />
-                        <input
-                          value={cardExpiry}
-                          onChange={(e) => handleExpiryChange(e.target.value)}
-                          placeholder="MM / YY"
-                          maxLength={5}
-                          inputMode="numeric"
-                          className="h-10 rounded-xl border border-border bg-background px-3 text-sm focus:border-primary focus:outline-none"
-                        />
-                        <input
-                          inputMode="numeric"
-                          value={cardCvc}
-                          onChange={(e) => handleCvcChange(e.target.value)}
-                          placeholder="CVC"
-                          maxLength={3}
-                          className="h-10 rounded-xl border border-border bg-background px-3 text-sm focus:border-primary focus:outline-none"
-                        />
+                        <div>
+                          <input
+                            inputMode="numeric"
+                            value={cardNumber}
+                            onChange={(e) =>
+                              handleCardNumberChange(e.target.value)
+                            }
+                            placeholder="Card Number"
+                            maxLength={16}
+                            aria-invalid={Boolean(cardNumberError)}
+                            className={cn(
+                              "h-10 w-full rounded-xl border bg-background px-3 text-sm focus:outline-none",
+                              cardNumberError
+                                ? "border-red-600 focus:border-red-600"
+                                : "border-border focus:border-primary"
+                            )}
+                          />
+                          {cardNumberError && (
+                            <p className="mt-1 text-xs font-medium text-red-700">
+                              {cardNumberError}
+                            </p>
+                          )}
+                        </div>
+                        <div>
+                          <input
+                            value={cardExpiry}
+                            onChange={(e) => handleExpiryChange(e.target.value)}
+                            placeholder="MM / YY"
+                            maxLength={5}
+                            inputMode="numeric"
+                            aria-invalid={Boolean(cardExpiryError)}
+                            className={cn(
+                              "h-10 w-full rounded-xl border bg-background px-3 text-sm focus:outline-none",
+                              cardExpiryError
+                                ? "border-red-600 focus:border-red-600"
+                                : "border-border focus:border-primary"
+                            )}
+                          />
+                          {cardExpiryError && (
+                            <p className="mt-1 text-xs font-medium text-red-700">
+                              {cardExpiryError}
+                            </p>
+                          )}
+                        </div>
+                        <div>
+                          <input
+                            inputMode="numeric"
+                            value={cardCvc}
+                            onChange={(e) => handleCvcChange(e.target.value)}
+                            placeholder="CVC"
+                            maxLength={3}
+                            aria-invalid={Boolean(cardCvcError)}
+                            className={cn(
+                              "h-10 w-full rounded-xl border bg-background px-3 text-sm focus:outline-none",
+                              cardCvcError
+                                ? "border-red-600 focus:border-red-600"
+                                : "border-border focus:border-primary"
+                            )}
+                          />
+                          {cardCvcError && (
+                            <p className="mt-1 text-xs font-medium text-red-700">
+                              {cardCvcError}
+                            </p>
+                          )}
+                        </div>
                       </div>
                     )}
                   </div>
