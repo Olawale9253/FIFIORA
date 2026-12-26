@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -206,14 +207,26 @@ export default function LoginPage() {
                 href="/api/auth/oauth/google"
                 className="inline-flex h-9 items-center justify-center gap-1.5 rounded-full border border-[#F3D6E2] bg-white text-[11px] font-medium text-text hover:bg-[#FDF2F6]"
               >
-                <span className="font-bold text-[#DB4437]">G</span>
+                <Image
+                  src="/images/icons/google.png"
+                  alt=""
+                  width={18}
+                  height={18}
+                  aria-hidden="true"
+                />
                 <span>Google</span>
               </a>
               <a
                 href="/api/auth/oauth/apple"
                 className="inline-flex h-9 items-center justify-center gap-1.5 rounded-full border border-[#F3D6E2] bg-white text-[11px] font-medium text-text hover:bg-[#FDF2F6]"
               >
-                <span className="font-bold text-black"></span>
+                <Image
+                  src="/images/icons/apple.png"
+                  alt=""
+                  width={18}
+                  height={18}
+                  aria-hidden="true"
+                />
                 <span>Apple</span>
               </a>
             </div>
@@ -400,14 +413,26 @@ export default function LoginPage() {
                   href="/api/auth/oauth/google"
                   className="inline-flex h-11 items-center justify-center gap-2 rounded-full border border-[#F3D6E2] bg-white text-xs font-medium text-text hover:bg-[#FDF2F6]"
                 >
-                  <span className="font-bold text-[#DB4437]">G</span>
+                  <Image
+                    src="/images/icons/google.png"
+                    alt=""
+                    width={20}
+                    height={20}
+                    aria-hidden="true"
+                  />
                   <span>Google</span>
                 </a>
                 <a
                   href="/api/auth/oauth/apple"
                   className="inline-flex h-11 items-center justify-center gap-2 rounded-full border border-[#F3D6E2] bg-white text-xs font-medium text-text hover:bg-[#FDF2F6]"
                 >
-                  <span className="font-bold text-black"></span>
+                  <Image
+                    src="/images/icons/apple.png"
+                    alt=""
+                    width={20}
+                    height={20}
+                    aria-hidden="true"
+                  />
                   <span>Apple</span>
                 </a>
               </div>

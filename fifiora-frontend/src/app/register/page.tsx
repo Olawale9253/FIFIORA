@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -273,6 +274,29 @@ export default function RegisterPage() {
                 </span>
               </Button>
             </form>
+
+            <div className="my-4 flex items-center gap-2">
+              <span className="h-px flex-1 bg-[#F3D6E2]" />
+              <span className="text-[10px] text-muted">or sign up with</span>
+              <span className="h-px flex-1 bg-[#F3D6E2]" />
+            </div>
+
+            <div className="grid grid-cols-2 gap-2">
+              <a
+                href="/api/auth/oauth/google"
+                className="inline-flex h-9 items-center justify-center gap-1.5 rounded-full border border-[#F3D6E2] bg-white text-[11px] font-medium text-text hover:bg-[#FDF2F6]"
+              >
+                <Image src="/images/icons/google.png" alt="" width={18} height={18} aria-hidden="true" />
+                <span>Google</span>
+              </a>
+              <a
+                href="/api/auth/oauth/apple"
+                className="inline-flex h-9 items-center justify-center gap-1.5 rounded-full border border-[#F3D6E2] bg-white text-[11px] font-medium text-text hover:bg-[#FDF2F6]"
+              >
+                <Image src="/images/icons/apple.png" alt="" width={18} height={18} aria-hidden="true" />
+                <span>Apple</span>
+              </a>
+            </div>
           </div>
         </div>
       </div>
@@ -509,6 +533,29 @@ export default function RegisterPage() {
                   </span>
                 </Button>
               </form>
+
+              <div className="my-5 flex items-center gap-3">
+                <span className="h-px flex-1 bg-[#F3D6E2]" />
+                <span className="text-[11px] text-muted">or sign up with</span>
+                <span className="h-px flex-1 bg-[#F3D6E2]" />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <a
+                  href="/api/auth/oauth/google"
+                  className="inline-flex h-11 items-center justify-center gap-2 rounded-full border border-[#F3D6E2] bg-white text-xs font-medium text-text hover:bg-[#FDF2F6]"
+                >
+                  <Image src="/images/icons/google.png" alt="" width={20} height={20} aria-hidden="true" />
+                  <span>Google</span>
+                </a>
+                <a
+                  href="/api/auth/oauth/apple"
+                  className="inline-flex h-11 items-center justify-center gap-2 rounded-full border border-[#F3D6E2] bg-white text-xs font-medium text-text hover:bg-[#FDF2F6]"
+                >
+                  <Image src="/images/icons/apple.png" alt="" width={20} height={20} aria-hidden="true" />
+                  <span>Apple</span>
+                </a>
+              </div>
             </div>
           </div>
         </div>

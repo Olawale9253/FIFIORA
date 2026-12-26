@@ -2,6 +2,7 @@
 
 import { recordCartActivity } from "@/lib/activity";
 import Link from "next/link";
+import Image from "next/image";
 import { Heart, ShoppingCart, Star } from "lucide-react";
 import type { Product } from "@/types";
 import { toLocalCartItem } from "@/lib/cart-item";
@@ -49,39 +50,44 @@ export function ProductCard({
   const toggleWishlist = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    if (isWished) removeWish.mutate(product.id);
-    else addWish.mutate(product.id);
+    if (isWished) removeWish.mutate({ productId: product.id });
+    else addWish.mutate({ productId: product.id, product });
   };
 
   return (
     <article className="flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-surface p-3 shadow-sm">
       {/* Clickable image */}
-      <Link
-        href={`${ROUTES.products}/${product.slug}`}
-        className="relative mb-3 block aspect-square w-full overflow-hidden rounded-xl bg-soft-pink/60"
-      >
-        {primaryImage?.url ? (
-          <img
-            src={primaryImage.url}
-            alt={primaryImage.alt || product.name}
-            className="h-full w-full object-cover transition-transform duration-300 hover:scale-105"
-          />
-        ) : (
-          <div className="flex h-full w-full items-center justify-center text-xs text-muted">
-            No image
-          </div>
-        )}
+      <div className="relative mb-3 aspect-square w-full overflow-hidden rounded-xl bg-soft-pink/60">
+        <Link
+          href={`${ROUTES.products}/${product.slug}`}
+          className="block h-full w-full"
+        >
+          {primaryImage?.url ? (
+            <Image
+              src={primaryImage.url}
+              alt={primaryImage.alt || product.name}
+              fill
+              sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 20vw"
+              className="object-cover transition-transform duration-300 hover:scale-105"
+            />
+          ) : (
+            <div className="flex h-full w-full items-center justify-center text-xs text-muted">
+              No image
+            </div>
+          )}
 
-        {hasDiscount && !outOfStock && (
-          <span className="absolute bottom-2 left-2 rounded-full bg-primary px-2 py-0.5 text-[11px] font-semibold text-white">
-            -{discountPercent}%
-          </span>
-        )}
+          {hasDiscount && !outOfStock && (
+            <span className="absolute bottom-2 left-2 rounded-full bg-primary px-2 py-0.5 text-[11px] font-semibold text-white">
+              -{discountPercent}%
+            </span>
+          )}
+        </Link>
 
         <button
           type="button"
           onClick={toggleWishlist}
           aria-label={isWished ? "Remove from wishlist" : "Add to wishlist"}
+          disabled={addWish.isPending || removeWish.isPending}
           className="absolute right-2 top-2 inline-flex h-8 w-8 items-center justify-center rounded-full bg-white/90 text-primary shadow-sm"
         >
           <Heart
@@ -89,7 +95,7 @@ export function ProductCard({
             aria-hidden="true"
           />
         </button>
-      </Link>
+      </div>
 
       <div className="flex flex-1 flex-col">
         <Link

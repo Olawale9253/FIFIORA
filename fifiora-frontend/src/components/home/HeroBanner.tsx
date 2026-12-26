@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useEffect, useState } from "react";
 import { ROUTES } from "@/constants/routes";
@@ -95,9 +96,12 @@ export function HeroBanner() {
 
               {slide.image && (
                 <div className="relative flex h-32 w-full items-center justify-center sm:h-56 lg:h-72">
-                  <img
+                  <Image
                     src={slide.image}
                     alt={`${slide.titleLine1} ${slide.titleLine2}`}
+                    fill
+                    sizes="(max-width: 640px) 50vw, (max-width: 1024px) 50vw, 600px"
+                    priority={i === 0}
                     className="max-h-full w-auto max-w-full object-contain object-center"
                   />
                 </div>

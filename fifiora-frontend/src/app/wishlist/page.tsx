@@ -352,7 +352,9 @@ export default function WishlistPage() {
 
                       <button
                         type="button"
-                        onClick={() => removeWishlist.mutate(product.id)}
+                        onClick={() =>
+                          removeWishlist.mutate({ productId: product.id })
+                        }
                         disabled={removeWishlist.isPending}
                         aria-label={`Remove ${product.name} from wishlist`}
                         className="absolute right-2 top-2 inline-flex h-7 w-7 items-center justify-center rounded-full bg-white/90 text-primary shadow-sm"

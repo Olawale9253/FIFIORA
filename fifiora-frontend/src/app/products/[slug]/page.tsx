@@ -40,6 +40,7 @@ import { toLocalCartItem } from "@/lib/cart-item";
 import { recordCartActivity, recordViewedProduct } from "@/lib/activity";
 import { cn } from "@/lib/utils";
 import { ROUTES } from "@/constants/routes";
+import Image from "next/image";
 
 export default function ProductDetailPage() {
   const params = useParams<{ slug: string }>();
@@ -194,8 +195,8 @@ export default function ProductDetailPage() {
   };
 
   const toggleWishlist = () => {
-    if (isWished) removeWish.mutate(product.id);
-    else addWish.mutate(product.id);
+    if (isWished) removeWish.mutate({ productId: product.id });
+    else addWish.mutate({ productId: product.id, product });
   };
 
   const recentList =
@@ -217,10 +218,13 @@ export default function ProductDetailPage() {
           <div className="flex min-h-0 flex-col gap-3">
             <div className="relative min-h-0 flex-1 overflow-hidden rounded-3xl border border-border bg-soft-pink/60">
               {activeImage?.url ? (
-                <img
+                <Image
                   src={activeImage.url}
                   alt={activeImage.alt || product.name}
-                  className="h-full w-full object-cover"
+                  fill
+                  sizes="(max-width: 1024px) 100vw, 50vw"
+                  priority
+                  className="object-cover"
                 />
               ) : (
                 <div className="flex h-full w-full items-center justify-center text-sm text-muted">
@@ -232,6 +236,7 @@ export default function ProductDetailPage() {
                 type="button"
                 onClick={toggleWishlist}
                 aria-label={isWished ? "Remove from wishlist" : "Add to wishlist"}
+                disabled={addWish.isPending || removeWish.isPending}
                 className="absolute right-4 top-4 inline-flex h-10 w-10 items-center justify-center rounded-full bg-white/95 text-primary shadow"
               >
                 <Heart
@@ -256,9 +261,11 @@ export default function ProductDetailPage() {
                     )}
                   >
                     {img.url && (
-                      <img
+                      <Image
                         src={img.url}
                         alt={img.alt || product.name}
+                        fill
+                        sizes="64px"
                         className="h-full w-full object-cover"
                       />
                     )}
