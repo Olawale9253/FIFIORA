@@ -279,7 +279,7 @@ export default function CheckoutPage() {
   const totalKobo = subtotalKobo + deliveryFeeKobo;
 
   const handleCardNumberChange = (value: string) => {
-    setCardNumber(value.replace(/\D/g, "").slice(0, 16));
+    setCardNumber(value.replace(/\D/g, "").slice(0, 19));
     setCardNumberError(null);
     setError(null);
   };
@@ -296,7 +296,7 @@ export default function CheckoutPage() {
   };
 
   const handleCvcChange = (value: string) => {
-    setCardCvc(value.replace(/\D/g, "").slice(0, 3));
+    setCardCvc(value.replace(/\D/g, "").slice(0, 4));
     setCardCvcError(null);
     setError(null);
   };
@@ -311,8 +311,8 @@ export default function CheckoutPage() {
 
     try {
       if (paymentMethod === "CARD") {
-        if (!/^\d{16}$/.test(cardNumber)) {
-          throw new Error("Card number must be 16 digits");
+        if (!/^\d{13,19}$/.test(cardNumber)) {
+          throw new Error("Card number must be 13 to 19 digits");
         }
 
         if (!isValidCardNumber(cardNumber)) {
@@ -325,9 +325,9 @@ export default function CheckoutPage() {
           );
         }
 
-        if (!/^\d{3}$/.test(cardCvc)) {
+        if (!/^\d{3,4}$/.test(cardCvc)) {
           throw new Error(
-            "Please enter the 3-digit security code shown on your card."
+            "CVC must be 3 or 4 digits"
           );
         }
 
@@ -382,8 +382,8 @@ export default function CheckoutPage() {
       router.replace(`/orders/${created.orderId}`);
     } catch (err) {
       const message = err instanceof Error ? err.message : "";
-      if (message === "Card number must be 16 digits") {
-        setCardNumberError("Enter all 16 digits of the card number.");
+      if (message === "Card number must be 13 to 19 digits") {
+        setCardNumberError("Enter 13 to 19 digits for the card number.");
       } else if (message === "Invalid card number") {
         setCardNumberError("Invalid card number.");
       } else if (
@@ -395,20 +395,20 @@ export default function CheckoutPage() {
             ? "This card has expired."
             : "Enter the expiry date in MM/YY format."
         );
-      } else if (message === "CVC must be 3 digits") {
-        setCardCvcError("Enter the 3-digit security code.");
+      } else if (message === "CVC must be 3 or 4 digits") {
+        setCardCvcError("Enter the 3 or 4-digit security code.");
       } else {
       const cardErrorMessages: Record<string, string> = {
         "Validation failed":
           "We couldn't verify those card details. Please check the card number, expiry date, and security code.",
         "Card has expired":
           "This card has expired. Please use a card with a valid expiry date.",
-        "Card number must be 16 digits":
-          "Please enter all 16 digits of your card number.",
+        "Card number must be 13 to 19 digits":
+          "Enter 13 to 19 digits for the card number.",
         "Expiry must be MM/YY":
           "Please enter the expiry date in MM/YY format, for example 08/28.",
-        "CVC must be 3 digits":
-          "Please enter the 3-digit security code shown on your card.",
+        "CVC must be 3 or 4 digits":
+          "Enter the 3 or 4-digit security code shown on your card.",
       };
       setError(
         paymentMethod === "CARD"
@@ -693,7 +693,7 @@ export default function CheckoutPage() {
                               handleCardNumberChange(e.target.value)
                             }
                             placeholder="Card Number"
-                            maxLength={16}
+                            maxLength={19}
                             aria-invalid={Boolean(cardNumberError)}
                             className={cn(
                               "h-10 w-full rounded-xl border bg-background px-3 text-sm focus:outline-none",
@@ -735,7 +735,7 @@ export default function CheckoutPage() {
                             value={cardCvc}
                             onChange={(e) => handleCvcChange(e.target.value)}
                             placeholder="CVC"
-                            maxLength={3}
+                            maxLength={4}
                             aria-invalid={Boolean(cardCvcError)}
                             className={cn(
                               "h-10 w-full rounded-xl border bg-background px-3 text-sm focus:outline-none",

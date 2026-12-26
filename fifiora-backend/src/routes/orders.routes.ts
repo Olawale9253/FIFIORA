@@ -23,11 +23,11 @@ const createOrderSchema = z.object({
 });
 
 const cardSchema = z.object({
-  cardNumber: z.string().regex(/^\d{16}$/, "Card number must be 16 digits"),
+  cardNumber: z.string().regex(/^\d{13,19}$/, "Card number must be 13 to 19 digits"),
   expiry: z
     .string()
     .regex(/^(0[1-9]|1[0-2])\/\d{2}$/, "Expiry must be MM/YY"),
-  cvc: z.string().regex(/^\d{3}$/, "CVC must be 3 digits"),
+  cvc: z.string().regex(/^\d{3,4}$/, "CVC must be 3 or 4 digits"),
 });
 
 const DELIVERY_FEE_KOBO = 250000; // ₦2,500
