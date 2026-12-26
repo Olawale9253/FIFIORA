@@ -224,7 +224,7 @@ export default function ProductDetailPage() {
                   fill
                   sizes="(max-width: 1024px) 100vw, 50vw"
                   priority
-                  className="object-cover"
+                  className="object-contain p-2"
                 />
               ) : (
                 <div className="flex h-full w-full items-center justify-center text-sm text-muted">
@@ -266,7 +266,7 @@ export default function ProductDetailPage() {
                         alt={img.alt || product.name}
                         fill
                         sizes="64px"
-                        className="h-full w-full object-cover"
+                        className="h-full w-full object-contain p-1"
                       />
                     )}
                   </button>
